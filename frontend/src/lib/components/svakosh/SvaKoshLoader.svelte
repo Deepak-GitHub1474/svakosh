@@ -19,7 +19,7 @@
 	aria-live="polite"
 	aria-busy="true"
 	aria-label={message || 'Loading'}
-	transition:fade|global={{ duration: inline ? 150 : 0 }}
+	in:fade|global={{ duration: inline ? 150 : 0 }}
 >
 	<span
 		class={cn(
