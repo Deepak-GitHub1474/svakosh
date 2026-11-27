@@ -26,7 +26,9 @@
 
 	let { onAction }: { onAction: (mode: TMode) => void } = $props();
 
-	let menu = $state<{ top: number; right: number } | null>(null);
+	const MENU_HEIGHT = 220;
+
+	let menu = $state<{ top?: number; bottom?: number; right: number } | null>(null);
 
 	function toggle(event: MouseEvent) {
 		if (menu) {
@@ -34,7 +36,12 @@
 			return;
 		}
 		const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-		menu = { top: rect.bottom + 4, right: window.innerWidth - rect.right };
+		const right = window.innerWidth - rect.right;
+		const below = window.innerHeight - rect.bottom;
+		menu =
+			below < MENU_HEIGHT && rect.top > below
+				? { bottom: window.innerHeight - rect.top + 4, right }
+				: { top: rect.bottom + 4, right };
 	}
 
 	function pick(mode: TMode) {
@@ -79,7 +86,8 @@
 	<div
 		role="menu"
 		class="bg-surface-elevated border-border-subtle fixed z-50 min-w-40 rounded-lg border p-1.5 shadow-lg"
-		style:top="{menu.top}px"
+		style:top={menu.top === undefined ? undefined : `${menu.top}px`}
+		style:bottom={menu.bottom === undefined ? undefined : `${menu.bottom}px`}
 		style:right="{menu.right}px"
 	>
 		{#each MENU as item (item.mode)}
