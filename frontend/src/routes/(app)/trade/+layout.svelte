@@ -9,33 +9,26 @@
 	import SvaKoshButton from '$lib/components/svakosh/SvaKoshButton.svelte';
 	import SvaKoshLoader from '$lib/components/svakosh/SvaKoshLoader.svelte';
 	import SvaKoshTabs from '$lib/components/svakosh/SvaKoshTabs.svelte';
-	import { toast } from '$lib/components/svakosh/toast.svelte';
 	import { tradeAccounts } from '$lib/trade/accounts.svelte';
 	import { orderUpdates } from '$lib/trade/live.svelte';
 	import { TRADE_TABS, type TTradeRoute, EMPTY_STATE } from '$lib/trade/const';
 
 	let { children }: { children: Snippet } = $props();
 
-	let loggingIn = $state(false);
-
 	const active = $derived<TTradeRoute>(
 		TRADE_TABS.find((t) => page.url.pathname.startsWith(t.value))?.value ?? TRADE_TABS[0].value
 	);
-	const loggedOut = $derived(tradeAccounts.list.filter((a) => !a.logged_in));
 	const needsLogin = $derived(
-		!!tradeAccounts.list.length && loggedOut.length === tradeAccounts.list.length
+		!!tradeAccounts.list.length && tradeAccounts.list.every((a) => !a.logged_in)
 	);
 
-	async function login() {
-		if (!loggedOut.length) return;
-		loggingIn = true;
-		const { error, redirected } = await tradeAccounts.login(loggedOut[0].id);
-		if (redirected) return;
-		loggingIn = false;
-		if (error) toast.error({ title: 'Could not log in to the broker', description: error });
-	}
-
 	const title = $derived(TRADE_TABS.find((t) => t.value === active)?.label ?? 'Trade');
+
+	$effect(() => {
+		if (tradeAccounts.loaded && needsLogin) {
+			goto(resolve('/broker/accounts'), { replaceState: true });
+		}
+	});
 
 	onMount(() => {
 		tradeAccounts.load();
@@ -57,20 +50,9 @@
 				class="border-primary/20 bg-primary-subtle w-fit"
 			/>
 		</div>
-		{#if loggedOut.length && !needsLogin}
-			<p class="text-muted-foreground text-xs">
-				{loggedOut.map((a) => a.account_tag || a.client_id).join(', ')} not logged in today.
-				<button
-					type="button"
-					class="text-primary ml-1 hover:underline"
-					disabled={loggingIn}
-					onclick={login}>{loggingIn ? 'Opening…' : 'Log in'}</button
-				>
-			</p>
-		{/if}
 	</header>
 
-	{#if !tradeAccounts.loaded}
+	{#if !tradeAccounts.loaded || needsLogin}
 		<div class="relative h-40"><SvaKoshLoader inline message="" /></div>
 	{:else if tradeAccounts.error}
 		<EmptyState
@@ -96,20 +78,6 @@
 				label="Link account"
 				href={resolve('/broker/accounts')}
 				class="border-transparent"
-			/>
-		</EmptyState>
-	{:else if needsLogin}
-		<EmptyState
-			class={EMPTY_STATE}
-			title="Log in to your broker"
-			description="Your broker session ends every day. Log in on your broker's page to see positions, holdings, orders and funds."
-		>
-			<SvaKoshButton
-				variant="solid"
-				label={loggingIn ? 'Opening…' : 'Log in'}
-				class="border-transparent"
-				disabled={loggingIn}
-				onclick={login}
 			/>
 		</EmptyState>
 	{:else}

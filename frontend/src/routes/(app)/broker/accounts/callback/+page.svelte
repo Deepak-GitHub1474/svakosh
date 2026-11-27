@@ -23,13 +23,12 @@
 				title: 'Broker logged in',
 				description: res.data.account_tag || res.data.client_id
 			});
-			goto(resolve('/trade/positions'), { replaceState: true });
-			return;
+		} else {
+			toast.error({
+				title: 'Broker login failed',
+				description: res?.error ?? 'The broker did not return a login session. Please try again.'
+			});
 		}
-		toast.error({
-			title: 'Broker login failed',
-			description: res?.error ?? 'The broker did not return a login session. Please try again.'
-		});
 		goto(resolve('/broker/accounts'), { replaceState: true });
 	});
 </script>
